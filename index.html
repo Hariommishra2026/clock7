@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>THAI7 Alarm Clock</title>
+  <style>
+    body {
+      background: black;
+      color: cyan;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding-top: 50px;
+    }
+    input, button, select {
+      font-size: 18px;
+      margin: 10px;
+      padding: 8px;
+    }
+    #puzzleBox {
+      display: none;
+      margin-top: 20px;
+      border: 2px solid cyan;
+      padding: 20px;
+    }
+    #settingsBtn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: cyan;
+      color: black;
+      border: none;
+      font-size: 18px;
+      padding: 10px;
+      cursor: pointer;
+    }
+    #settingsBox {
+      display: none;
+      position: fixed;
+      top: 80px;
+      right: 20px;
+      background: #111;
+      border: 2px solid cyan;
+      padding: 20px;
+      width: 280px;
+      text-align: left;
+    }
+    #settingsBox h3 {
+      color: cyan;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>⏰ THAI7 Creative Alarm Clock</h1>
+  <p id="welcome"></p>
+  
+  <p>Choose Puzzle Category:</p>
+  <select id="category">
+    <option value="maths">Maths</option>
+    <option value="sports">Sports</option>
+    <option value="gk">General Knowledge</option>
+    <option value="random">Random</option>
+  </select>
+
+  <p>Enter Alarm Time (HH:MM, 24hr format)</p>
+  <input type="time" id="alarmTime">
+  <button onclick="setAlarm()">Set Alarm</button>
+
+  <div id="puzzleBox">
+    <h2>Solve Puzzle to Stop Alarm</h2>
+    <p id="puzzle"></p>
+    <input type="text" id="answer" placeholder="Your answer">
+    <button onclick="checkAnswer()">Submit</button>
+  </div>
+
+  <!-- Settings Button -->
+  <button id="settingsBtn">⚙️ Settings</button>
+
+  <!-- Settings Box -->
+  <div id="settingsBox">
+    <h3>🎵 Choose Alarm Tune</h3>
+    <select id="tuneSelect">
+      <option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3">Tune 1</option>
+      <option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3">Tune 2</option>
+      <option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3">Tune 3</option>
+    </select>
+    <button onclick="previewTune()">▶ Preview</button>
+    <button onclick="stopPreview()">⏹ Stop Preview</button>
+    <button onclick="setTune()">✅ Set Tune</button>
+
+    <h3>📂 Upload Your Own Tune</h3>
+    <input type="file" id="uploadTune" accept="audio/*">
+    <button onclick="setUploadedTune()">✅ Use Uploaded Tune</button>
+  </div>
+
+  <audio id="alarmSound" loop></audio>
+  <audio id="previewSound"></audio> <!-- separate audio for preview -->
+
+  <script>
+    let alarmTimeValue = null;
+    let puzzleAnswer = null;
+    let alarmInterval = null;
+    let currentCategory = null;
+    let currentTune = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3";
+    let lastQuestion = "";
+
+    // Show welcome message on load
+    window.onload = function() {
+      document.getElementById("welcome").innerText = "✨ Welcome to THAI7 CLOCK ✨";
+    };
+
+    function setAlarm() {
+      alarmTimeValue = document.getElementById("alarmTime").value;
+      currentCategory = document.getElementById("category").value;
+      alert("Alarm set for " + alarmTimeValue + " with category: " + currentCategory);
+      alarmInterval = setInterval(checkAlarm, 1000);
+    }
+
+    function checkAlarm() {
+      let now = new Date();
+      let currentTime = now.getHours().toString().padStart(2, '0') + ":" +
+                        now.getMinutes().toString().padStart(2, '0');
+      if (currentTime === alarmTimeValue) {
+        clearInterval(alarmInterval);
+        ringAlarm();
+      }
+    }
+
+    function ringAlarm() {
+      let alarmSound = document.getElementById("alarmSound");
+      alarmSound.src = currentTune;
+      alarmSound.play();
+      generatePuzzle();
+      document.getElementById("puzzleBox").style.display = "block";
+    }
+
+    function generatePuzzle() {
+      let question = "";
+      if (currentCategory === "maths") {
+        let a = Math.floor(Math.random() * 10) + 1;
+        let b = Math.floor(Math.random() * 10) + 1;
+        puzzleAnswer = a + b;
+        question = `Solve: ${a} + ${b}`;
+      } 
+      else if (currentCategory === "sports") {
+        let sportsQ = [
+          {q: "Who won FIFA World Cup 2018?", a: "France"},
+          {q: "Which country hosted Olympics 2021?", a: "Japan"}
+        ];
+        let pick = sportsQ[Math.floor(Math.random() * sportsQ.length)];
+        question = pick.q;
+        puzzleAnswer = pick.a;
+      } 
+      else if (currentCategory === "gk") {
+        let gkQ = [
+          {q: "What is the capital of Japan?", a: "Tokyo"},
+          {q: "Who is known as the Father of Computers?", a: "Charles Babbage"}
+        ];
+        let pick = gkQ[Math.floor(Math.random() * gkQ.length)];
+        question = pick.q;
+        puzzleAnswer = pick.a;
+      } 
+      else if (currentCategory === "random") {
+        let randomQ = [
+          {q: "What is 5 x 3?", a: "15"},
+          {q: "Which planet is known as the Red Planet?", a: "Mars"},
+          {q: "What is the square root of 16?", a: "4"}
+        ];
+        let pick = randomQ[Math.floor(Math.random() * randomQ.length)];
+        question = pick.q;
+        puzzleAnswer = pick.a;
+      }
+
+      // Avoid repeating the same question consecutively
+      if (question === lastQuestion) {
+        return generatePuzzle();
+      }
+      lastQuestion = question;
+      document.getElementById("puzzle").innerText = question;
+    }
+
+    function checkAnswer() {
+      let userAns = document.getElementById("answer").value.trim();
+      if (userAns.toLowerCase() === puzzleAnswer.toString().toLowerCase()) {
+        let alarmSound = document.getElementById("alarmSound");
+        alarmSound.pause();
+        alarmSound.currentTime = 0;
+        alert("✅ Correct! Alarm stopped.");
+        document.getElementById("puzzleBox").style.display = "none";
+      } else {
+        alert("❌ Wrong answer, try again!");
+      }
+    }
+
+    // Settings toggle
+    document.getElementById("settingsBtn").onclick = function() {
+      let box = document.getElementById("settingsBox");
+      box.style.display = (box.style.display === "block") ? "none" : "block";
+    };
+
+    // Preview tune (plays once)
+    function previewTune() {
+      let tune = document.getElementById("tuneSelect").value;
+      let previewSound = document.getElementById("previewSound");
+      previewSound.src = tune;
+      previewSound.loop = false;
+      previewSound.play();
+    }
+
+    // Stop preview
+    function stopPreview() {
+      let previewSound = document.getElementById("previewSound");
+      previewSound.pause();
+      previewSound.currentTime = 0;
+    }
+
+    // Set tune
+    function setTune() {
+      currentTune = document.getElementById("tuneSelect").value;
+      alert("✅ Tune set successfully!");
+    }
+
+    // Set uploaded tune
+    function setUploadedTune() {
+      let fileInput = document.getElementById("uploadTune");
+      if (fileInput.files.length > 0) {
+        let file = fileInput.files[0];
+        let fileURL = URL.createObjectURL(file);
+        currentTune = fileURL;
+        alert("✅ Uploaded tune set successfully!");
+      } else {
+        alert("⚠️ Please upload a file first.");
+      }
+    }
+  </script>
+</body>
